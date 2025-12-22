@@ -1,0 +1,14 @@
+[project]
+name = "hyprun"
+version = "0.1.0"
+description = "Hyprland project/session launcher"
+authors = [
+    { name="PavleM", email="pavlemitic03@gmail.com" }
+]
+dependencies = [
+    "PyYAML",
+    "typer[all]"
+]
+
+[project.scripts]
+hyprun = "hyprun.main:app"
