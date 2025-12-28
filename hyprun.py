@@ -7,6 +7,7 @@ including special workspace, without stealing focus.
 
 import subprocess
 import yaml
+import json
 import os
 import time
 import typer
@@ -40,6 +41,11 @@ def get_config() -> AppConfig:
         terminal=cfg.get("terminal", TERMINAL_DEFAULT)
     )
 
+def close_windows_on_ws(ws):
+    clients = json.loads(subprocess.check_output([HC, "clients", "-j"], text=True))
+    for c in clients:
+        if c["workspace"]["name"] == str(ws):
+            subprocess.run([HC, "dispatch", "closewindow", f"address:{c['address']}"])
 
 def spawn_window(ws, win, dir, cfg):
     """
@@ -77,8 +83,6 @@ def spawn_window(ws, win, dir, cfg):
 
     # Add delay to window if you want to wait for something
     delay = win.get("delay", None)
-    print(delay)
-    print(type(delay))
     if delay: time.sleep(delay)
 
     # spawn window with hyprctl
@@ -102,8 +106,10 @@ def launch_project(project_file):
     with open(project_file, "r") as f:
         data = yaml.safe_load(f)
 
-
     project_dir = os.path.expanduser(data.get("dir", "~"))
+
+    # if dir doesnt exist
+    os.makedirs(project_dir, exist_ok=True)
 
     workspaces = data.get("workspaces", {})
     special_workspaces = data.get("special", {})
@@ -124,6 +130,7 @@ def launch_project(project_file):
         if layout:
             layouts.append(LayoutTask(ws_key, layout, False))
 
+        close_windows_on_ws(ws_key)
         for win in windows:
             spawn_window(ws_key, win, project_dir, cfg)
 
@@ -135,6 +142,7 @@ def launch_project(project_file):
         if layout:
             layouts.append(LayoutTask(special_key, layout, True))
 
+        close_windows_on_ws(f"special:{special_key}")
         for win in windows:
             spawn_window(f"special:{special_key}", win, project_dir, cfg)
 
